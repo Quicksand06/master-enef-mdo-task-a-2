@@ -1,0 +1,14 @@
+parameter,component,unit,nominal,lower,upper
+beta,Batterie,1,6.55,5.895,7.205
+eta,Batterie,years,1.79,1.611,1.969
+t0,Batterie,years,9.02,8.118,9.922
+lambda_2,Schweißverbindungen,failures/year,1.56E-7,1.404E-7,1.716E-7
+lambda_3,IC,failures/year,1.56E-7,1.404E-7,1.716E-7
+lambda_4,Reedkontakt,failures/year,2.00E-9,1.800E-9,2.200E-9
+lambda_5,Tantalkondensatoren,failures/year,0.000132,0.0001188,0.0001452
+lambda_6,Keramikkondensatoren,failures/year,0.000181,0.0001629,0.0001991
+lambda_7,Widerstände,failures/year,0.0000164,0.00001476,0.00001804
+lambda_8,Schweißverbindungen,failures/year,1.56E-7,1.404E-7,1.716E-7
+lambda_9,Durchführung,failures/year,1.56E-7,1.404E-7,1.716E-7
+lambda_10,Gehäuse,failures/year,1.56E-7,1.404E-7,1.716E-7
+lambda_11,Quarz,failures/year,0.000253,0.0002277,0.0002783
