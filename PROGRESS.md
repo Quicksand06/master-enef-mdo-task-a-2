@@ -3,8 +3,8 @@
 ## Status for subtasks 4–6
 
 - [x] B2 · Calculate and export the bounds for uniform ±5% and ±10% variation.
-- [x] B3 · Define the input/output contract and test it with the Python mock.
-- [ ] B3 · Switch to the GNU Octave model and verify a run in HEEDS.
+- [x] B3 · Implement and test the standalone Python reliability model using the HEEDS file interface.
+- [ ] B3 · Set the HEEDS analysis command to Python and verify a run in HEEDS.
 - [ ] Subtask 4 · Calculate and interpret sensitivities at 5, 9 and 10 years.
 - [ ] Subtask 5 · Select the component for redundancy and derive the system equation.
 - [ ] Subtask 6 · Compare the survival probabilities with and without redundancy.
@@ -35,14 +35,21 @@ Use UTF-8 with one `name = value` pair per line, decimal points and optional
 scientific notation. The included `input.txt` holds nominal values for all
 13 inputs. Each input must appear once. Input order is flexible.
 
-From the project directory, run `python mock_model.py` to generate
-`output.txt`. It writes `R_S_5`, `R_S_9` and `R_S_10` in that order.
-The responses are synthetic and intended only for testing the file interface.
-Run `python -m unittest -v` to test nominal, perturbed and incomplete inputs.
+Page 2 of the assignment specifies a series system, a three-parameter Weibull
+battery, and ten components with constant failure rates. Assuming independent
+failures, system survival at time `t` in years is
+`exp(-(max(0, t - t0) / eta)**beta - t * sum(lambda_2, ..., lambda_11))`.
 
-For the HEEDS handoff, tag the 13 numeric values in `input.txt` as design
-variables and the three numeric values in `output.txt` as responses. Run the
-mock by its absolute script path if HEEDS uses a separate evaluation directory.
-Give each concurrent evaluation its own working directory. When the Octave
-model is ready, keep the same filenames and field names and switch the analysis
-command to the Octave entry point.
+Run `python reliability_model.py` from the project directory with Python 3.9+
+to write `R_S_5`, `R_S_9` and `R_S_10` in that order. The nominal responses
+are `0.997088337136`, `0.994765112034` and `0.975147256245`. The model uses
+only the Python standard library. Run `python -m unittest -v` to verify the
+nominal responses, the Weibull threshold, all ten failure-rate inputs, and
+error handling for incomplete input.
+
+The saved HEEDS project still has the Octave analysis command. In HEEDS, set
+the Analysis_1 command to the Python executable and pass the absolute path to
+`reliability_model.py` as its argument. Quote paths containing spaces.
+Use the analysis folder as the working directory for each evaluation and keep
+the existing input and output tags. The Python entry point has been tested from
+a separate evaluation directory. A run inside HEEDS is pending.
