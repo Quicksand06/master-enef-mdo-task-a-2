@@ -1,0 +1,56 @@
+name: Test and build Windows executable
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Run unit tests
+        run: python -m unittest discover -v
+
+      - name: Install PyInstaller
+        run: python -m pip install pyinstaller
+
+      - name: Build standalone executable
+        run: python -m PyInstaller --onefile --name reliability_model reliability_model.py
+
+      - name: Verify executable in a separate working directory
+        shell: pwsh
+        run: |
+          $executable = (Resolve-Path 'dist/reliability_model.exe').Path
+          $expected = Get-Content 'output.txt' -Raw
+          $evaluationDirectory = Join-Path $env:RUNNER_TEMP 'reliability-evaluation'
+          New-Item -ItemType Directory -Path $evaluationDirectory | Out-Null
+          Copy-Item 'input.txt' -Destination $evaluationDirectory
+          Push-Location $evaluationDirectory
+          try {
+            & $executable
+            if ($LASTEXITCODE -ne 0) {
+              throw "Reliability executable exited with code $LASTEXITCODE"
+            }
+            $actual = Get-Content 'output.txt' -Raw
+            if ($actual.Replace("`r`n", "`n") -cne $expected.Replace("`r`n", "`n")) {
+              throw 'Executable output differs from the nominal output.txt'
+            }
+          } finally {
+            Pop-Location
+          }
+
+      - name: Upload Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: reliability-model-windows
+          path: dist/reliability_model.exe
+          if-no-files-found: error
