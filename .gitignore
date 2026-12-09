@@ -1,2 +1,5 @@
 __pycache__/
 solution-a2_DOE_5pct/
+*.exe
+solution-a2_DOE_10pct/
+*.heeds

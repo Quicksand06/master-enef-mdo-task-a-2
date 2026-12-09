@@ -1,0 +1,7 @@
+﻿HEEDS-Export;Jahre;Gültige Designs;Max. Abweichung HEEDS zu Basis [absolut];Median Gewinn Batterie [Prozentpunkte];Median Gewinn Quarz [Prozentpunkte];Designs mit Vorteil Batterie;Designs mit Vorteil Quarz;Gleichstand
+solution-a2 DOE_10pct DesignTable.csv;5;150;6,595e-09;0,000000;0,126054;0;150;0
+solution-a2 DOE_10pct DesignTable.csv;9;150;2,490e-07;0,000000;0,225918;15;135;0
+solution-a2 DOE_10pct DesignTable.csv;10;150;9,368e-06;1,818632;0,236040;95;55;0
+solution-a2 DOE_5pct DesignTable.csv;5;150;6,303e-09;0,000000;0,126053;0;150;0
+solution-a2 DOE_5pct DesignTable.csv;9;150;1,131e-08;0,000000;0,226254;0;150;0
+solution-a2 DOE_5pct DesignTable.csv;10;150;4,731e-06;1,829630;0,243304;117;33;0
