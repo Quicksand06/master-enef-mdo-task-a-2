@@ -32,3 +32,18 @@ jobs:
           name: reliability-model-windows
           path: dist/reliability_model.exe
           if-no-files-found: error
+
+      - name: Install Plotly
+        run: python -m pip install plotly==7.1.0
+
+      - name: Generate offline reliability plots
+        run: |
+          New-Item -ItemType Directory -Force dist/reliability-plots | Out-Null
+          python -c "from pathlib import Path; from redundancy_analysis import plot_results, read_input; plot_results(read_input(Path('input.txt')), Path('dist/reliability-plots/systemzuverlaessigkeit.html'))"
+
+      - name: Upload reliability plots
+        uses: actions/upload-artifact@v4
+        with:
+          name: reliability-plots
+          path: dist/reliability-plots/
+          if-no-files-found: error

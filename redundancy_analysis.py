@@ -1,7 +1,7 @@
 """AMDO Hausarbeit 2, Aufgabe 2. Auswertung der Teilaufgaben 5 und 6.
 
 Aufruf: python redundancy_analysis.py
-Für die Diagramme wird Matplotlib ab Version 3.6 benötigt.
+Für die interaktiven HTML-Diagramme wird Plotly benötigt.
 
 Modellannahme: Je Variante wird genau ein Bauteil durch zwei identische,
 aktive Paralleleinheiten ersetzt. Eine funktionsfähige Einheit genügt.
@@ -77,15 +77,13 @@ def compare_doe(path):
 
 
 def plot_results(values, output):
-    import matplotlib
+    import plotly.graph_objects as go
+    from plotly.colors import qualitative
 
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    from matplotlib.ticker import FuncFormatter
-
-    times = [step / 100 for step in range(1001)]
+    samples_per_year = 100
+    times = [step / samples_per_year for step in range(10 * samples_per_year + 1)]
     total_rate = sum(values[name] for name in RATE_NAMES)
-    baseline, battery, quartz, gain_b, gain_q = [], [], [], [], []
+    baseline, battery, quartz, combined, gain_b, gain_q = [], [], [], [], [], []
     for year in times:
         hazard = battery_hazard(values, year)
         base = math.exp(-hazard - year * total_rate)
@@ -93,27 +91,58 @@ def plot_results(values, output):
         baseline.append(100 * base)
         battery.append(100 * (base + db))
         quartz.append(100 * (base + dq))
+        # Battery redundancy also increases the baseline for the quartz gain.
+        quartz_failure = -math.expm1(-year * values[QUARTZ_RATE])
+        combined.append(100 * (base + db + dq + db * quartz_failure))
         gain_b.append(100 * db)
         gain_q.append(100 * dq)
 
-    fig, (top, bottom) = plt.subplots(2, 1, sharex=True, figsize=(9, 7), layout="constrained")
-    top.plot(times, baseline, label="Ohne Redundanz", color="#3f4954", linestyle="--")
-    top.plot(times, battery, label="Batterie doppelt", color="#176b9b")
-    top.plot(times, quartz, label="Quarz doppelt", color="#a44b14", linestyle="-.")
-    top.set(title="Systemzuverlässigkeit bei Nominalwerten", ylabel="Überlebenswahrscheinlichkeit [%]")
-    top.legend(loc="lower left")
-    bottom.plot(times, gain_b, color="#176b9b", label="Batterie doppelt")
-    bottom.plot(times, gain_q, color="#a44b14", linestyle="-.", label="Quarz doppelt")
-    bottom.set(title="Gewinn gegenüber dem Basissystem", ylabel="Gewinn [Prozentpunkte]",
-               xlabel="Nutzungsdauer [Jahre]", xlim=(0, 10), xticks=range(11))
-    bottom.legend(loc="upper left")
-    for axis in (top, bottom):
-        axis.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:g}".replace(".", ",")))
-        axis.grid(axis="y", alpha=0.25)
-        for year in YEARS[:-1]:
-            axis.axvline(year, color="#788695", linewidth=0.8, alpha=0.4)
-    fig.savefig(output, dpi=180)
-    plt.close(fig)
+    baseline_style = ("Ohne Redundanz", qualitative.Plotly[0], "dash", "circle")
+    battery_style = ("Batterieredundanz", qualitative.Plotly[1], "solid", "square")
+    quartz_style = ("Quarzredundanz", qualitative.Plotly[2], "dashdot", "diamond")
+    combined_style = ("Batterie- und Quarzredundanz", qualitative.Plotly[3], "dot", "triangle-up")
+    figures = (
+        (
+            output, "Systemzuverlässigkeit bei Nominalwerten",
+            "Überlebenswahrscheinlichkeit [%]", "%", 0,
+            ((baseline, baseline_style), (battery, battery_style), (quartz, quartz_style),
+             (combined, combined_style)),
+        ),
+        (
+            output.with_name("redundanzgewinn.html"), "Zuverlässigkeitsgewinn durch Redundanz",
+            "Gewinn [Prozentpunkte]", "PP", 8,
+            ((gain_b, battery_style), (gain_q, quartz_style)),
+        ),
+    )
+    for path, title, ylabel, unit, first_year, series in figures:
+        fig = go.Figure()
+        first_sample = first_year * samples_per_year
+        plot_times = times[first_sample:]
+        for curve, (label, color, dash, marker) in series:
+            endpoint = f"{curve[-1]:.3f}".replace(".", ",")
+            fig.add_scatter(
+                x=plot_times, y=curve[first_sample:], mode="lines+markers",
+                name=f"{label} · {endpoint} {unit}",
+                line=dict(color=color, dash=dash, width=1.8),
+                marker=dict(symbol=marker, size=[0] * (len(plot_times) - 1) + [8],
+                            line=dict(color="white", width=1)),
+                hovertemplate=f"<b>{label}</b><br>%{{x:.2f}} Jahre<br>%{{y:.3f}} {unit}<extra></extra>",
+            )
+        fig.add_vline(x=times[-1], line_color="#aab4bf", line_width=1, layer="below")
+        fig.update_layout(
+            title=title, xaxis_title="Nutzungsdauer [Jahre]", yaxis_title=ylabel,
+            template="plotly_white", hovermode="closest", separators=",.",
+            legend=dict(title_text="Werte nach 10 Jahren", orientation="h",
+                        yanchor="bottom", y=1.02, x=0),
+            margin=dict(l=70, r=30, t=115, b=70), height=720,
+        )
+        fig.write_html(
+            path, include_plotlyjs=True, full_html=True,
+            config=dict(
+                responsive=True, displayModeBar=True, displaylogo=False, scrollZoom=True,
+                toImageButtonOptions=dict(format="png", filename=path.stem, scale=2),
+            ),
+        )
 
 
 def main():
@@ -133,7 +162,7 @@ def main():
         writer = csv.writer(stream, delimiter=";")
         writer.writerow(headers)
         writer.writerows(nominal_rows)
-    plot_results(values, output / "systemzuverlaessigkeit.png")
+    plot_results(values, output / "systemzuverlaessigkeit.html")
 
     print("Nominalwerte")
     print(" | ".join(headers))
