@@ -4,10 +4,10 @@
 
 - [x] B2 · Calculate and export the bounds for uniform ±5% and ±10% variation.
 - [x] B3 · Implement and test the standalone Python reliability model using the HEEDS file interface.
-- [ ] B3 · Set the HEEDS analysis command to Python and verify a run in HEEDS.
-- [ ] Subtask 4 · Calculate and interpret sensitivities at 5, 9 and 10 years.
-- [ ] Subtask 5 · Select the component for redundancy and derive the system equation.
-- [ ] Subtask 6 · Compare the survival probabilities with and without redundancy.
+- [x] B3 · Configure HEEDS to run the packaged Python model and complete both DOE studies.
+- [x] Subtask 4 · Calculate and interpret sensitivities at 5, 9 and 10 years.
+- [x] Subtask 5 · Select the component for redundancy and derive the system equation.
+- [x] Subtask 6 · Compare the survival probabilities with and without redundancy.
 
 ## B2
 
@@ -47,9 +47,56 @@ only the Python standard library. Run `python -m unittest -v` to verify the
 nominal responses, the Weibull threshold, all ten failure-rate inputs, and
 error handling for incomplete input.
 
-The saved HEEDS project still has the Octave analysis command. In HEEDS, set
-the Analysis_1 command to the Python executable and pass the absolute path to
-`reliability_model.py` as its argument. Quote paths containing spaces.
-Use the analysis folder as the working directory for each evaluation and keep
-the existing input and output tags. The Python entry point has been tested from
-a separate evaluation directory. A run inside HEEDS is pending.
+The saved HEEDS project runs `reliability-model-windows/reliability_model.exe`
+through Analysis_1. The command stores an absolute path, so update it if the
+project moves. The GitHub Actions workflow in
+`.github/workflows/windows-build.yml` runs the tests and packages the model
+as a standalone Windows executable. All four Python unit tests passed on
+10 December 2026.
+
+HEEDS records both DOE studies as completed on 9 December 2026, with 150 designs
+each. The design tables are in [csv](csv/) and the study settings and correlation
+plots are in [screenshots](screenshots/). The largest absolute difference
+between an exported HEEDS response and the Python baseline is
+`9.368 × 10⁻⁶` on the probability scale, in the ±10% study at 10 years.
+The source of that difference remains unverified.
+
+## Subtask 4 · Sensitivity
+
+The table gives the three strongest Pearson correlations by magnitude,
+calculated separately from each exported design table.
+
+| Years | ±5% DOE | ±10% DOE |
+| ---: | --- | --- |
+| 5 | `lambda_11` −0.753, `lambda_6` −0.538, `lambda_5` −0.399 | `lambda_11` −0.753, `lambda_6` −0.538, `lambda_5` −0.399 |
+| 9 | `lambda_11` −0.741, `lambda_6` −0.533, `lambda_5` −0.370 | `t0` +0.455, `lambda_11` −0.146, `eta` +0.144 |
+| 10 | `t0` +0.861, `eta` +0.150, `lambda_9` −0.060 | `t0` +0.804, `eta` +0.179, `lambda_8` −0.064 |
+
+At 5 years the battery remains below its Weibull threshold for all sampled
+designs, and quartz (`lambda_11`) has the strongest correlation. At 9 years the
+wider variation allows more designs to cross the battery threshold, and the
+battery threshold `t0` has the strongest correlation in the ±10% study.
+At 10 years `t0` leads in both studies.
+
+## Subtasks 5 and 6 · Redundancy
+
+Duplicating one component as two identical, independent active units in
+parallel gives block survival `1 − (1 − R_i)^2`. With the other components in
+series, system survival becomes `R_S × (2 − R_i)`, an absolute gain of
+`R_S × (1 − R_i)`.
+
+For maximum nominal survival at 10 years, duplicate the battery. Quartz is
+the better nominal choice at 5 and 9 years.
+
+| Years | Baseline | Battery doubled | Quartz doubled |
+| ---: | ---: | ---: | ---: |
+| 5 | 99.708834% | 99.708834% | 99.834886% |
+| 9 | 99.476511% | 99.476511% | 99.702762% |
+| 10 | 97.514726% | 99.382059% | 97.761126% |
+
+At 10 years, battery duplication has the larger gain in 117 of the 150
+designs in the ±5% study and 95 of the 150 designs in the ±10% study.
+`python redundancy_analysis.py` regenerates the [nominal comparison](output/redundanz/vergleich.csv),
+[DOE comparison](output/redundanz/heeds_doe_vergleich.csv) and
+[survival plot](output/redundanz/systemzuverlaessigkeit.png). Plot generation
+requires Matplotlib 3.6 or later.
